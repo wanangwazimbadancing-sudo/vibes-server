@@ -11,4 +11,8 @@ export async function deleteMe(req, res) {
   const { error } = await supabase.auth.admin.deleteUser(req.user.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });
+  const { error: fileError } = await supabase.storage
+  .from('avatars')
+  .remove([`${req.user.id}/avatar`]);
+if (fileError) return res.status(500).json({ error: fileError.message });
 }
