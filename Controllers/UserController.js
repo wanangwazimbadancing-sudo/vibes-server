@@ -6,3 +6,9 @@ export async function getMe(req, res) {
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 }
+
+export async function deleteMe(req, res) {
+  const { error } = await supabase.auth.admin.deleteUser(req.user.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true });
+}
