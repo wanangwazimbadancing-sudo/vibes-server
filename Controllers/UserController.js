@@ -11,6 +11,31 @@ export async function getMe(req, res) {
 export async function deleteMe(req, res) {
   const userId = req.user.id;
 
+  // remove chat pictures
+  const chatImagePaths = [];
+  let chatOffset = 0;
+  while (true) {
+    const { data: chatFiles, error: chatListError } = await supabase.storage
+      .from('chat-images')
+      .list(userId, { limit: 1000, offset: chatOffset });
+    if (chatListError) {
+      return res.status(500).json({ error: chatListError.message });
+    }
+
+    chatImagePaths.push(...chatFiles.map((file) => `${userId}/${file.name}`));
+    if (chatFiles.length < 1000) break;
+    chatOffset += chatFiles.length;
+  }
+
+  for (let index = 0; index < chatImagePaths.length; index += 1000) {
+    const { error: chatRemoveError } = await supabase.storage
+      .from('chat-images')
+      .remove(chatImagePaths.slice(index, index + 1000));
+    if (chatRemoveError) {
+      return res.status(500).json({ error: chatRemoveError.message });
+    }
+  }
+
   // 1. remove videos
   const { data: videos, error: listError } = await supabase.storage
     .from('videos').list(userId, { limit: 1000 });
